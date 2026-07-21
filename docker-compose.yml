@@ -1,0 +1,45 @@
+services:
+  db:
+    image: mysql:8.4
+    restart: "no"
+    environment:
+      MYSQL_ROOT_PASSWORD: laboratorio_root
+      MYSQL_DATABASE: sql_lab
+      MYSQL_USER: sql_lab
+      MYSQL_PASSWORD: laboratorio_app
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - sql_lab_network
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: "no"
+    environment:
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: sql_lab
+      DB_USER: sql_lab
+      DB_PASSWORD: laboratorio_app
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3100:3000"
+    networks:
+      - sql_lab_network
+
+volumes:
+  mysql_data:
+
+networks:
+  sql_lab_network:
